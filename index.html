@@ -1,0 +1,589 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сводное Заключение Экспертизы: Школа 1215 мест</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Chosen Palette: Slate/Red/Amber/Purple (State Expertise Strict Theme + AI Sparkle) -->
+    <!-- Application Structure Plan: A dashboard layout providing an executive summary, interactive charts for issue categorization, and a role-based tabbed interface for detailed expert reviews. Added a Gemini API integration to provide actionable engineering solutions for each identified issue. -->
+    <!-- Visualization & Content Choices: 
+         - Goal: Show proportion of critical vs minor errors. Method: Chart.js Doughnut. Justification: Quick visual assessment of project health. NO SVG.
+         - Goal: Compare error distribution across disciplines. Method: Chart.js Bar Chart. Justification: Identifies the weakest project sections (e.g., Fire Safety vs Arch). NO SVG.
+         - Goal: Present detailed remarks. Method: Dynamic interactive list with severity badges and filters. Justification: Actionable, organized presentation of dense text data. NO SVG.
+         - Goal: Provide actionable AI feedback. Method: Gemini 2.5 Flash API with inline markdown rendering. Justification: Turns passive criticism into active problem-solving. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .tab-active { border-bottom: 2px solid #ef4444; color: #ef4444; font-weight: bold; background-color: #fef2f2; }
+        .tab-inactive { color: #64748b; }
+        .tab-inactive:hover { background-color: #f1f5f9; color: #334155; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+
+        .severity-badge-critical { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .severity-badge-major { background-color: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+        .severity-badge-minor { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        
+        /* Custom scrollbar for remarks list */
+        .remarks-scroll::-webkit-scrollbar { width: 6px; }
+        .remarks-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .remarks-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .remarks-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Markdown styling for AI response */
+        .prose p { margin-bottom: 0.5em; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.5em; }
+        .prose strong { color: #4338ca; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-md border-b-4 border-red-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold uppercase tracking-wide">Акт Экспертной Проверки ПД</h1>
+                    <p class="text-sm text-slate-300 mt-1">Отрицательное заключение / Статус: <span class="text-red-400 font-bold uppercase">Требует кардинальной переработки</span></p>
+                </div>
+                <div class="text-right hidden md:block">
+                    <p class="text-xs text-slate-400">Шифр проекта: 7/2019ПП-АР / ПЗУ</p>
+                    <p class="text-xs text-slate-400">Дата проверки: Текущая</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- Project Info Panel -->
+        <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-6 mb-8 relative overflow-hidden">
+            <!-- Decorative AI Badge -->
+            <div class="absolute top-0 right-0 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-bold px-4 py-1 rounded-bl-lg shadow-sm">
+                ✨ Оснащено Gemini AI
+            </div>
+            
+            <h2 class="text-lg font-semibold border-b pb-2 mb-4">Объект капитального строительства</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <p><span class="font-medium text-slate-500">Наименование:</span> Строительство общеобразовательной школы на 1215 мест</p>
+                    <p><span class="font-medium text-slate-500">Заказчик:</span> ООО «МОНОЛИТ ПРОЕКТ»</p>
+                    <p><span class="font-medium text-slate-500">Разработчик:</span> ООО "ПИК" (Проектно-Инженерная Компания)</p>
+                </div>
+                <div>
+                    <p><span class="font-medium text-slate-500">Локация:</span> г. Симферополь, жилой массив 100,63 Га (ул. Куйбышева / Киевская)</p>
+                    <p><span class="font-medium text-slate-500">Проверяемые разделы:</span> Раздел 2 (ПЗУ), Раздел 3 (АР)</p>
+                    <p><span class="font-medium text-slate-500">Версия:</span> Корр. от 11.09.2020</p>
+                </div>
+            </div>
+            <div class="mt-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">
+                <strong>Вердикт Комиссии:</strong> Представленная проектная документация содержит критические нарушения требований технических регламентов, норм пожарной безопасности и СП. Дальнейшее проектирование смежных разделов без устранения выявленных нарушений в АР и ПЗУ невозможно.
+            </div>
+        </div>
+
+        <!-- Dashboard Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Visualizations & Filters -->
+            <div class="lg:col-span-1 flex flex-col gap-6">
+                <!-- Overview Stats -->
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-md font-semibold text-slate-700 mb-4 text-center">Сводка замечаний</h3>
+                    <div class="grid grid-cols-2 gap-4 text-center mb-6">
+                        <div class="bg-slate-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-slate-800" id="total-remarks">0</div>
+                            <div class="text-xs text-slate-500">Всего замечаний</div>
+                        </div>
+                        <div class="bg-red-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-red-600" id="critical-remarks">0</div>
+                            <div class="text-xs text-red-500">Критичных</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Doughnut Chart -->
+                    <div class="chart-container">
+                        <canvas id="severityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Discipline Chart -->
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-md font-semibold text-slate-700 mb-4 text-center">Распределение по разделам</h3>
+                    <div class="chart-container">
+                        <canvas id="disciplineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-md font-semibold text-slate-700 mb-3">Фильтр замечаний</h3>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="filterSeverity('all')" class="w-full text-left px-3 py-2 text-sm bg-slate-100 hover:bg-slate-200 rounded">Показать все</button>
+                        <button onclick="filterSeverity('critical')" class="w-full text-left px-3 py-2 text-sm bg-red-50 hover:bg-red-100 text-red-700 rounded border border-red-100">&#9888; Только Критические (СНиП/СП)</button>
+                        <button onclick="filterSeverity('major')" class="w-full text-left px-3 py-2 text-sm bg-amber-50 hover:bg-amber-100 text-amber-700 rounded border border-amber-100">&#9888; Существенные (Технические)</button>
+                        <button onclick="filterSeverity('minor')" class="w-full text-left px-3 py-2 text-sm bg-green-50 hover:bg-green-100 text-green-700 rounded border border-green-100">&#8505; Оформление (ГОСТ)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Expert Interface & Remarks -->
+            <div class="lg:col-span-2 flex flex-col h-full">
+                
+                <!-- Expert Tabs -->
+                <div class="bg-white rounded-t-lg border-b border-slate-200 shadow-sm overflow-x-auto flex whitespace-nowrap">
+                    <button onclick="switchTab('architect')" id="tab-architect" class="tab-btn px-6 py-4 text-sm focus:outline-none tab-active flex-1">
+                        &#127963; Главный архитектор
+                    </button>
+                    <button onclick="switchTab('fire')" id="tab-fire" class="tab-btn px-6 py-4 text-sm focus:outline-none tab-inactive flex-1">
+                        &#128293; Инженер ПБ
+                    </button>
+                    <button onclick="switchTab('norms')" id="tab-norms" class="tab-btn px-6 py-4 text-sm focus:outline-none tab-inactive flex-1">
+                        &#128214; Эксперт СП и ГОСТ
+                    </button>
+                    <button onclick="switchTab('angry')" id="tab-angry" class="tab-btn px-6 py-4 text-sm focus:outline-none tab-inactive flex-1 bg-red-50 text-red-900 border-l border-red-200 font-bold hover:bg-red-100">
+                        &#10060; Госэкспертиза (Резюме)
+                    </button>
+                </div>
+
+                <!-- Expert Intro Blocks -->
+                <div class="bg-white p-6 shadow-sm border-x border-slate-200 flex-shrink-0">
+                    <div id="intro-architect" class="expert-intro block">
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            <strong>Оценка Главного архитектора (опыт 20+ лет):</strong> Раздел АР представлен слабо. При проектировании школы на 1215 мест (что является объектом повышенной вместимости) не учтено разделение потоков начальной и старшей школы. Игнорируются требования к инсоляции классов. ПЗУ выполнено схематично, без увязки с транспортным каркасом жилого массива. 
+                        </p>
+                    </div>
+                    <div id="intro-fire" class="expert-intro hidden">
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            <strong>Оценка Инженера по пожарной безопасности:</strong> Ситуация катастрофическая. Объемно-планировочные решения Раздела 3 противоречат СП 1.13130 и СП 4.13130. Пути эвакуации заужены, расчет пожарных рисков отсутствует, подъезды для пожарной техники на ПЗУ (Раздел 2) не обеспечивают доступ ко всем фасадам. Проект потенциально опасен для жизни детей.
+                        </p>
+                    </div>
+                    <div id="intro-norms" class="expert-intro hidden">
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            <strong>Оценка Специалиста по нормоконтролю:</strong> Проектная документация оформлена "на коленке" с грубым нарушением ГОСТ Р 21.101-2020. Ссылки в пояснительной записке ведут на отмененные СНиПы. Наблюдается рассинхрон в штампах: шифры АР (7/2019ПП-АР) и ПЗУ (7/2019ПП-ПЗУ) имеют разные даты корректировок, отсутствуют подписи ГИПа.
+                        </p>
+                    </div>
+                    <div id="intro-angry" class="expert-intro hidden">
+                        <p class="text-sm text-red-800 leading-relaxed font-medium bg-red-50 p-4 border border-red-200 rounded">
+                            <strong>Вредный проверяющий (Официальное заключение):</strong> Я заверну этот проект на стадии приемки документации. Это не рабочий проект школы, это студенческий эскиз. Технико-экономические показатели (ТЭП) не бьются между ПЗУ и АР. Площадь застройки взята с потолка. Переделывать всё!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Remarks List Container -->
+                <div class="bg-white border-x border-b rounded-b-lg border-slate-200 shadow-sm flex-grow overflow-hidden flex flex-col" style="min-height: 400px;">
+                    <div class="p-4 bg-slate-50 border-b text-sm font-semibold text-slate-600 flex justify-between items-center">
+                        <span id="current-list-title">Замечания: Главный архитектор</span>
+                        <span id="list-count" class="text-xs bg-slate-200 px-2 py-1 rounded-full"></span>
+                    </div>
+                    <div id="remarks-container" class="p-4 overflow-y-auto remarks-scroll flex-grow space-y-4 max-h-[600px]">
+                        <!-- Dynamic remarks will be inserted here -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm border-t border-slate-800 mt-auto">
+        <p>Интерактивный отчет создан комиссией экспертов. Все приведенные нормы актуальны для РФ на момент проверки.</p>
+        <p class="text-xs mt-2">© 2024 Экспертно-аналитический центр градостроительства | Интеграция Gemini API</p>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Data Store: Simulated Expert Remarks based on the PDF context and general Russian Construction Norms
+        const remarksData = [
+            // Architecture Remarks
+            {
+                id: 'A1', role: 'architect', severity: 'critical',
+                norm: 'СП 118.13330.2022 п. 4.12, СП 251.1325800.2016',
+                title: 'Отсутствие зонирования',
+                desc: 'В архитектурных решениях не предусмотрено четкое разделение потоков учащихся начальной (1-4 классы) и основной/старшей школы. Отсутствуют раздельные вестибюли и гардеробные, что недопустимо для школы на 1215 мест.'
+            },
+            {
+                id: 'A2', role: 'architect', severity: 'major',
+                norm: 'СП 118.13330.2022 п. 4.14',
+                title: 'Высота учебных помещений',
+                desc: 'На разрезе 4-4 (лист 41) зафиксирована высота от пола до низа перекрытия менее 3.3 м. Для школ при вместимости более 800 мест высота должна быть не менее 3.3м (в чистоте).'
+            },
+            {
+                id: 'A3', role: 'architect', severity: 'critical',
+                norm: 'СП 59.13330.2020 п. 6.2, 6.3',
+                title: 'Доступность для МГН',
+                desc: 'Формальный подход к МГН. На планах отсутствуют зоны безопасности для инвалидов-колясочников в лифтовых холлах. Габариты универсальных санузлов не соответствуют минимальным размерам 1.65х2.2м.'
+            },
+            {
+                id: 'A4', role: 'architect', severity: 'major',
+                norm: 'СП 42.13330.2016 (ПЗУ)',
+                title: 'Площадь земельного участка',
+                desc: 'В томе ПЗУ (Схема планировочной организации) расчетная площадь участка не соответствует нормативу. Для школ на 1215 мест требуется не менее 16 кв.м. на одного учащегося, участок визуально зажат границами улиц Куйбышева и Киевская.'
+            },
+            
+            // Fire Safety Remarks
+            {
+                id: 'F1', role: 'fire', severity: 'critical',
+                norm: 'СП 1.13130.2020 п. 8.1.14',
+                title: 'Ширина лестничных маршей',
+                desc: 'Ширина путей эвакуации по лестничным клеткам принята 1.2 м. Для зданий класса Ф4.1 (школы) с таким количеством учащихся расчетная ширина марша должна быть увеличена (как правило, не менее 1.35м).'
+            },
+            {
+                id: 'F2', role: 'fire', severity: 'critical',
+                norm: 'СП 4.13130.2013 п. 8.1, 8.2',
+                title: 'Круговой пожарный проезд',
+                desc: 'На схеме ПЗУ отсутствует полноценный круговой проезд для пожарных машин шириной 4.2 м. Расстояние от края проезда до стены здания на северо-западном фасаде превышает допустимые 8-10 метров.'
+            },
+            {
+                id: 'F3', role: 'fire', severity: 'major',
+                norm: 'СП 1.13130.2020 п. 4.3.3',
+                title: 'Тупиковые коридоры',
+                desc: 'В блоке 4 (по чертежам АР) образованы тупиковые коридоры длиной более 10 метров без обеспечения эвакуации в две разные лестничные клетки. '
+            },
+            {
+                id: 'F4', role: 'fire', severity: 'minor',
+                norm: '123-ФЗ Ст. 88',
+                title: 'Узел выхода на кровлю',
+                desc: 'На листе 42 "Монтажная схема противопожарного люка выходя на кровлю" не указан предел огнестойкости самого люка (требуется EI 60).'
+            },
+
+            // Norms and Docs Remarks
+            {
+                id: 'N1', role: 'norms', severity: 'major',
+                norm: 'ГОСТ Р 21.101-2020 п. 4.1',
+                title: 'Несоответствие ТЭП',
+                desc: 'Технико-экономические показатели в ПЗУ (Том 2) и АР (Том 3) противоречат друг другу. Общая площадь здания в ПЗУ указана одна, а в экспликациях АР - отличается на 450 кв.м.'
+            },
+            {
+                id: 'N2', role: 'norms', severity: 'minor',
+                norm: 'ГОСТ Р 21.101-2020 Приложение Ж',
+                title: 'Оформление основной надписи',
+                desc: 'В штампах чертежей (ПЗУ лист 1, АР лист 1) не заполнены графы нормоконтроля и ГИПа (Черкашин, Мельник - нет подписей и дат для стадии "П").'
+            },
+            {
+                id: 'N3', role: 'norms', severity: 'minor',
+                norm: 'Постановление № 87',
+                title: 'Структура пояснительной записки',
+                desc: 'В текстовой части АР отсутствует обязательный раздел с обоснованием принятых архитектурно-художественных решений и композиционных приемов.'
+            },
+
+            // Angry Examiner (Summary)
+            {
+                id: 'E1', role: 'angry', severity: 'critical',
+                norm: 'Градостроительный кодекс РФ ст. 48',
+                title: 'Отсутствие увязки с градостроительной документацией',
+                desc: 'Школа "впихнута" в массив 100 Га без учета красных линий улицы Киевская. Проектная посадка здания нарушает градостроительный регламент зоны.'
+            },
+            {
+                id: 'E2', role: 'angry', severity: 'critical',
+                norm: 'Сводный анализ',
+                title: 'Недостоверность расчетов',
+                desc: 'Полное отсутствие инсоляционных расчетов. Как вы собираетесь сажать детей в классы, которые смотрят на север и затенены вашими же выступающими блоками? Требую 3D модель КЕО и инсоляции.'
+            },
+            {
+                id: 'E3', role: 'angry', severity: 'critical',
+                norm: 'Общее качество ПД',
+                title: 'Халтура в чертежах',
+                desc: 'Узлы (типа "Узел перелива через парапет" на л. 42) скопированы из интернета без адаптации к конкретному пирогу кровли. Дайте узлы в привязке к вашему АР!'
+            }
+        ];
+
+        // State Management
+        let currentRole = 'architect';
+        let currentSeverity = 'all';
+
+        // Gemini API Configuration
+        const apiKey = ""; // Injected by the environment
+        const apiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // DOM Elements
+        const container = document.getElementById('remarks-container');
+        const listCount = document.getElementById('list-count');
+        const listTitle = document.getElementById('current-list-title');
+        
+        const roles = {
+            'architect': 'Главный архитектор',
+            'fire': 'Инженер ПБ',
+            'norms': 'Эксперт СП и ГОСТ',
+            'angry': 'Госэкспертиза (Резюме)'
+        };
+
+        // Initialize App
+        function init() {
+            updateDashboardStats();
+            initCharts();
+            renderRemarks();
+        }
+
+        // Render logic
+        function renderRemarks() {
+            container.innerHTML = '';
+            
+            // Filter data
+            let filteredData = remarksData.filter(item => {
+                const matchRole = currentRole === 'all' || item.role === currentRole;
+                const matchSeverity = currentSeverity === 'all' || item.severity === currentSeverity;
+                return matchRole && matchSeverity;
+            });
+
+            listCount.textContent = `${filteredData.length} замечаний`;
+            listTitle.textContent = `Замечания: ${roles[currentRole] || 'Все дисциплины'} ${currentSeverity !== 'all' ? '(Отфильтровано)' : ''}`;
+
+            if (filteredData.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-500 italic">Замечаний по заданным критериям не найдено.</div>`;
+                return;
+            }
+
+            filteredData.forEach(remark => {
+                let badgeClass, badgeText;
+                switch(remark.severity) {
+                    case 'critical': badgeClass = 'severity-badge-critical'; badgeText = 'КРИТИЧНО'; break;
+                    case 'major': badgeClass = 'severity-badge-major'; badgeText = 'СУЩЕСТВЕННО'; break;
+                    case 'minor': badgeClass = 'severity-badge-minor'; badgeText = 'НЕДОЧЕТ'; break;
+                }
+
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-lg border border-slate-200 bg-white hover:shadow-md transition-shadow relative';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-bold px-2 py-1 rounded ${badgeClass}">${badgeText}</span>
+                        <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200" title="Нарушенный норматив">&#128209; ${remark.norm}</span>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-lg mb-2">${remark.title}</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-4">${remark.desc}</p>
+                    
+                    <!-- AI Feature Button -->
+                    <button onclick="getAISolution('${remark.id}')" id="btn-${remark.id}" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded transition-colors flex items-center gap-1">
+                        ✨ Запросить ИИ-решение (Gemini)
+                    </button>
+                    
+                    <!-- AI Response Container -->
+                    <div id="ai-res-${remark.id}" class="hidden mt-3 p-4 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-md text-sm prose">
+                        <!-- Loading State -->
+                        <div id="ai-load-${remark.id}" class="text-indigo-500 animate-pulse flex items-center gap-2 text-xs font-medium">
+                            <span class="inline-block w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></span>
+                            ИИ анализирует норматив и генерирует решение...
+                        </div>
+                        <!-- Content State -->
+                        <div id="ai-content-${remark.id}" class="text-slate-700 hidden"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- GEMINI API INTEGRATION ---
+        
+        async function getAISolution(remarkId) {
+            const remark = remarksData.find(r => r.id === remarkId);
+            if (!remark) return;
+
+            const btn = document.getElementById(`btn-${remarkId}`);
+            const resContainer = document.getElementById(`ai-res-${remarkId}`);
+            const loader = document.getElementById(`ai-load-${remarkId}`);
+            const content = document.getElementById(`ai-content-${remarkId}`);
+
+            // UI State updates
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            resContainer.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            content.classList.add('hidden');
+
+            const systemPrompt = `Ты - опытный Главный инженер проекта (ГИП) и эксперт Государственной экспертизы РФ. 
+Твоя задача: прочитать замечание экспертизы по проектной документации и предложить конкретные, практические шаги для инженера/архитектора по его устранению в проекте. 
+Отвечай кратко, профессиональным языком, по пунктам. Указывай, какие именно изменения нужно внести в чертежи (АР/ПЗУ) или текстовую часть. Используй Markdown для форматирования.`;
+
+            const userPrompt = `
+Помоги исправить замечание:
+Нарушенная норма: ${remark.norm}
+Заголовок ошибки: ${remark.title}
+Описание: ${remark.desc}
+
+Дай пошаговую инструкцию по внесению правок в проектную документацию, чтобы снять это замечание.`;
+
+            try {
+                const aiText = await fetchFromGemini(userPrompt, systemPrompt);
+                
+                // Parse markdown and display
+                loader.classList.add('hidden');
+                content.classList.remove('hidden');
+                content.innerHTML = marked.parse(aiText);
+                
+                btn.innerHTML = "✨ Решение получено";
+                btn.classList.replace('text-indigo-700', 'text-green-700');
+                btn.classList.replace('bg-indigo-50', 'bg-green-50');
+                btn.classList.replace('border-indigo-200', 'border-green-200');
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                loader.classList.add('hidden');
+                content.classList.remove('hidden');
+                content.innerHTML = `<span class="text-red-500 font-medium">❌ Ошибка соединения с ИИ. Попробуйте еще раз позже.</span>`;
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        async function fetchFromGemini(prompt, systemInstruction, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemInstruction }] },
+                            generationConfig: {
+                                temperature: 0.2 // Low temp for more deterministic, engineering-focused answers
+                            }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    
+                    const data = await response.json();
+                    if (data.candidates && data.candidates.length > 0) {
+                         return data.candidates[0].content.parts[0].text;
+                    } else {
+                         throw new Error("No candidates returned from Gemini");
+                    }
+                } catch (error) {
+                    if (i === retries - 1) throw error; // Re-throw if it's the last attempt
+                    await new Promise(r => setTimeout(r, delays[i])); // Exponential backoff
+                }
+            }
+        }
+
+        // --- END GEMINI API ---
+
+        // Tab Switching Logic
+        function switchTab(role) {
+            currentRole = role;
+            
+            // Update Tab UI
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('tab-inactive');
+                if(btn.id !== 'tab-angry') {
+                     btn.classList.remove('bg-red-50', 'text-red-900', 'border-l', 'border-red-200', 'font-bold');
+                }
+            });
+            
+            const activeTab = document.getElementById(`tab-${role}`);
+            activeTab.classList.remove('tab-inactive');
+            activeTab.classList.add('tab-active');
+            if(role === 'angry') {
+                activeTab.classList.add('bg-red-50', 'text-red-900', 'border-l', 'border-red-200', 'font-bold');
+            }
+
+            // Update Intros
+            document.querySelectorAll('.expert-intro').forEach(intro => {
+                intro.classList.add('hidden');
+                intro.classList.remove('block');
+            });
+            document.getElementById(`intro-${role}`).classList.remove('hidden');
+            document.getElementById(`intro-${role}`).classList.add('block');
+
+            renderRemarks();
+        }
+
+        // Filtering Logic
+        function filterSeverity(severity) {
+            currentSeverity = severity;
+            renderRemarks();
+        }
+
+        // Dashboard Stats
+        function updateDashboardStats() {
+            document.getElementById('total-remarks').textContent = remarksData.length;
+            const criticalCount = remarksData.filter(r => r.severity === 'critical').length;
+            document.getElementById('critical-remarks').textContent = criticalCount;
+        }
+
+        // Charts Initialization (Chart.js)
+        function initCharts() {
+            // Data prep
+            const counts = { critical: 0, major: 0, minor: 0 };
+            const roleCounts = { architect: 0, fire: 0, norms: 0, angry: 0 };
+            
+            remarksData.forEach(r => {
+                counts[r.severity]++;
+                roleCounts[r.role]++;
+            });
+
+            // Severity Doughnut
+            const ctxSeverity = document.getElementById('severityChart').getContext('2d');
+            new Chart(ctxSeverity, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Критичные (СП)', 'Существенные', 'Мелкие (ГОСТ)'],
+                    datasets: [{
+                        data: [counts.critical, counts.major, counts.minor],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#22c55e'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // Discipline Bar Chart
+            const ctxDiscipline = document.getElementById('disciplineChart').getContext('2d');
+            new Chart(ctxDiscipline, {
+                type: 'bar',
+                data: {
+                    labels: ['Архитектура', 'Пож. Без.', 'Нормы/ГОСТ', 'Общие/ТЭП'],
+                    datasets: [{
+                        label: 'Кол-во замечаний',
+                        data: [roleCounts.architect, roleCounts.fire, roleCounts.norms, roleCounts.angry],
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // Boot
+        window.onload = init;
+    </script>
+</body>
+</html>
